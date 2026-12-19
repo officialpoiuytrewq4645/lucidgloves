@@ -677,10 +677,12 @@ void saveTravel()
 
 void saveIntermediate()
 {
+  #if FLEXION_MIXING == MIXING_SINCOS //sensor ranges only exist with sin/cos sensors (pots: nothing to save)
   prefs.putBytes("sinMax", (byte*)(&sinMax), sizeof(sinMax));
   prefs.putBytes("sinMin", (byte*)(&sinMin), sizeof(sinMin));
   prefs.putBytes("cosMax", (byte*)(&cosMax), sizeof(cosMax));
   prefs.putBytes("cosMin", (byte*)(&cosMin), sizeof(cosMin));
+  #endif
 
   /*byte flags = EEPROM.read(0x00);
   flags |= 0x02;  // Set bit 1
@@ -746,12 +748,14 @@ void loadTravel()
 
 void loadIntermediate()
 {
-  if(prefs.getBytesLength("maxTravel") == 0 | prefs.getBytesLength("sinMin") == 0 | prefs.getBytesLength("cosMax") == 0 | prefs.getBytesLength("cosMin") == 0)
-    return; // If clamping saved limits is not stored, do nothing
+  #if FLEXION_MIXING == MIXING_SINCOS
+  if(!isSavedIntermediate())
+    return; // no saved sensor ranges
   prefs.getBytes("sinMax", &sinMax, sizeof(sinMax));
   prefs.getBytes("sinMin", &sinMin, sizeof(sinMin));
   prefs.getBytes("cosMax", &cosMax, sizeof(cosMax));
   prefs.getBytes("cosMin", &cosMin, sizeof(cosMin));
+  #endif
 
   /*byte flags = EEPROM.read(0x00);
   if (!(flags & 0x02)) return; // If intermediate values saved flag is not set, do nothing

@@ -1,7 +1,11 @@
 /*
- * LucidGloves Firmware Version 4
- * Author: Lucas_VRTech - LucidVR
- * lucidvrtech.com
+ * OpenGloves Helper firmware
+ * Fork of DieKatzchen's katzmod (github.com/DasKatzchen/lucidgloves, proto5) of
+ * LucidGloves Firmware Version 4 by Lucas_VRTech - LucidVR (lucidvrtech.com).
+ *
+ * Works with OpenGloves Helper: raw sensor mode, on-glove calibration and the Z command channel.
+ * Easiest setup: in OpenGloves Helper use "Port my firmware" - it copies your old firmware's pins into this one.
+ * By hand: edit the settings below (they're the same as LucidGloves'), then upload with the Arduino IDE.
  */
 
 #include "ConfigUtils.h"
@@ -13,7 +17,7 @@
 //CONFIGURATION SETTINGS:
 //#define ESP32S3 // Hack to workaround pin32 issue. Uncomment if you have an ESP32S3.
 //#define NEOPIXEL //Is the DEBUG_LED a WS2812? 
-#define COMMUNICATION COMM_BLESERIAL //Which communication protocol to use. Options are: COMM_SERIAL (usb), COMM_BTSERIAL (bluetooth), COMM_BLESERIAL (BLE Serial, using Nordic UART Service)
+#define COMMUNICATION COMM_SERIAL //Which communication protocol to use. Options are: COMM_SERIAL (usb), COMM_BTSERIAL (bluetooth), COMM_BLESERIAL (BLE Serial, using Nordic UART Service)
 //serial over USB
   #define SERIAL_BAUD_RATE 115200
   
@@ -21,11 +25,11 @@
   #define BTSERIAL_DEVICE_NAME "lucidgloves-left"
 
 //ANALOG INPUT CONFIG
-#define USING_SPLAY true //whether or not your glove tracks splay. - tracks the side to side "wag" of fingers. Requires 5 more inputs.
-#define USING_MULTIPLEXER true //Whether or not you are using a multiplexer for inputs
+#define USING_SPLAY false //whether or not your glove tracks splay. - tracks the side to side "wag" of fingers. Requires 5 more inputs.
+#define USING_MULTIPLEXER false //Whether or not you are using a multiplexer for inputs
 //Per-finger flip, since hand-wired sensors can end up with different orientation per finger.
 //Order: thumb, index, middle, ring, pinky.
-const bool FLIP_FLEXION_PER_FINGER[5] = {true, true, false, true, true};
+const bool FLIP_FLEXION_PER_FINGER[5] = {false, false, false, false, false};
 const bool FLIP_SPLAY_PER_FINGER[5]   = {true, true, true, true, true};
 
 
@@ -42,7 +46,7 @@ const bool FLIP_SPLAY_PER_FINGER[5]   = {true, true, true, true, true};
 #define INVERT_A false
 #define INVERT_B false
 #define INVERT_JOY false
-#define INVERT_MENU true
+#define INVERT_MENU false
 #define INVERT_CALIB false
 //These only apply with gesture button override:
 #define INVERT_TRIGGER false
@@ -60,7 +64,7 @@ const bool FLIP_SPLAY_PER_FINGER[5]   = {true, true, true, true, true};
 
 #define USING_CALIB_PIN true //Calibrate button: a tap re-zeros the turn count (hand open); it's also sent to the helper as "O" (pose calibration).
 
-#define USING_FORCE_FEEDBACK false //Force feedback haptics allow you to feel the solid objects you hold
+#define USING_FORCE_FEEDBACK true //Force feedback haptics allow you to feel the solid objects you hold
 #define USING_HAPTIC_MOTOR false //vibration motor driven by SteamVR haptic events (PWM on PIN_HAPTIC_MOTOR)
 #define PIN_HAPTIC_MOTOR 21
 #define FLIP_FORCE_FEEDBACK true
@@ -69,20 +73,20 @@ const bool FLIP_SPLAY_PER_FINGER[5]   = {true, true, true, true, true};
 #if defined(ESP32)
   //(This configuration is for ESP32 DOIT V1 so make sure to change if you're on another board)
   //To use a pin on the multiplexer, use MUX(pin). So for example pin 15 on a mux would be MUX(15).
-  #define PIN_PINKY     MUX(12) //These 5 are for flexion
-  #define PIN_RING      MUX(9)
-  #define PIN_MIDDLE    MUX(6)
-  #define PIN_INDEX     MUX(3)
-  #define PIN_THUMB     MUX(0)
+  #define PIN_PINKY 32 //These 5 are for flexion
+  #define PIN_RING 35
+  #define PIN_MIDDLE 34
+  #define PIN_INDEX 39
+  #define PIN_THUMB 36
   #define PIN_JOY_X     33
   #define PIN_JOY_Y     25
   #define PIN_JOY_BTN   26
-  #define PIN_A_BTN     22 
-  #define PIN_B_BTN     23
+  #define PIN_A_BTN 27
+  #define PIN_B_BTN 14
   #define PIN_TRIG_BTN  12 //unused if gesture set
   #define PIN_GRAB_BTN  13 //unused if gesture set
   #define PIN_PNCH_BTN  23 //unused if gesture set
-  #define PIN_CALIB     32 //button for recalibration (You can set this to GPIO0 to use the BOOT button, but only when using Bluetooth.)
+  #define PIN_CALIB 15 //button for recalibration (You can set this to GPIO0 to use the BOOT button, but only when using Bluetooth.)
   #define DEBUG_LED 2
   #define PIN_PINKY_MOTOR     19  //used for force feedback
   #define PIN_RING_MOTOR      18 //^
@@ -110,12 +114,12 @@ const bool FLIP_SPLAY_PER_FINGER[5]   = {true, true, true, true, true};
   //Supply reference: a divider (two equal resistors) from the sensors' 5V to GND, midpoint into this mux input.
   //The Hall sensors' output scales with their supply, so every reading is corrected by (normal / current) of
   //this reference - cancels supply dips (e.g. the BLE radio's) on all channels at once. ZRef shows / toggles it.
-  #define USING_SUPPLY_REFERENCE true
+  #define USING_SUPPLY_REFERENCE false
   #define PIN_SUPPLY_REFERENCE MUX(15)
 
   //Signal mixing for finger values. Options are: MIXING_NONE, MIXING_SINCOS
   //For double rotary hall effect sensors use MIXING_SINCOS. For potentiometers use MIXING_NONE.
-  #define FLEXION_MIXING MIXING_SINCOS
+  #define FLEXION_MIXING MIXING_NONE
     //Secondary analog pins for mixing flexion values. Only used by MIXING_SINCOS. Use MUX(pin) if you are using a multiplexer for it.
     #define PIN_PINKY_SECOND     MUX(13) 
     #define PIN_RING_SECOND      MUX(10)
