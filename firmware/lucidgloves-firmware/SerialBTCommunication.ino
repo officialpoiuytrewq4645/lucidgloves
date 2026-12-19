@@ -32,12 +32,23 @@ class BTSerialCommunication : public ICommunication {
       #endif
     }
 
+    //non-blocking: collects bytes until a full line has arrived (readStringUntil stalled the loop up to 1s)
     bool readData(char* input){
-      /*byte size = m_SerialBT.readBytesUntil('\n', input, 100);
-      input[size] = NULL;*/
-      String message = m_SerialBT.readStringUntil('\n');
-      strcpy(input, message.c_str());
-      return input != NULL && strlen(input) > 0;
+      static char buffer[COMMAND_BUFFER_SIZE];
+      static int length = 0;
+      while (m_SerialBT.available()){
+        char next = m_SerialBT.read();
+        if (next == '\n' || next == '\r'){
+          if (length == 0) continue;
+          buffer[length] = 0;
+          strcpy(input, buffer);
+          length = 0;
+          return true;
+        }
+        if (length < COMMAND_BUFFER_SIZE - 1) buffer[length++] = next;
+        else length = 0; //overlong line, drop it
+      }
+      return false;
     }
 };
 #endif

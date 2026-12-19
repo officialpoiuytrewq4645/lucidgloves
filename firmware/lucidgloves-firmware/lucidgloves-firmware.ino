@@ -6,13 +6,14 @@
 
 #include "ConfigUtils.h"
 #include "AdvancedConfig.h"
+#include "Commands.h"
 
 
 //This is the configuration file, main structure in _main.ino
 //CONFIGURATION SETTINGS:
 //#define ESP32S3 // Hack to workaround pin32 issue. Uncomment if you have an ESP32S3.
 //#define NEOPIXEL //Is the DEBUG_LED a WS2812? 
-#define COMMUNICATION COMM_SERIAL //Which communication protocol to use. Options are: COMM_SERIAL (usb), COMM_BTSERIAL (bluetooth), COMM_BLESERIAL (BLE Serial, using Nordic UART Service)
+#define COMMUNICATION COMM_BLESERIAL //Which communication protocol to use. Options are: COMM_SERIAL (usb), COMM_BTSERIAL (bluetooth), COMM_BLESERIAL (BLE Serial, using Nordic UART Service)
 //serial over USB
   #define SERIAL_BAUD_RATE 115200
   
@@ -20,10 +21,12 @@
   #define BTSERIAL_DEVICE_NAME "lucidgloves-left"
 
 //ANALOG INPUT CONFIG
-#define USING_SPLAY false //whether or not your glove tracks splay. - tracks the side to side "wag" of fingers. Requires 5 more inputs.
+#define USING_SPLAY true //whether or not your glove tracks splay. - tracks the side to side "wag" of fingers. Requires 5 more inputs.
 #define USING_MULTIPLEXER true //Whether or not you are using a multiplexer for inputs
-#define FLIP_FLEXION  false  //Flip values from potentiometers (for fingers!) if they are backwards
-#define FLIP_SPLAY true //Flip values for splay
+//Per-finger flip, since hand-wired sensors can end up with different orientation per finger.
+//Order: thumb, index, middle, ring, pinky.
+const bool FLIP_FLEXION_PER_FINGER[5] = {true, true, false, true, true};
+const bool FLIP_SPLAY_PER_FINGER[5]   = {true, true, true, true, true};
 
 
 //Gesture enables, make false to use button override
@@ -39,7 +42,7 @@
 #define INVERT_A false
 #define INVERT_B false
 #define INVERT_JOY false
-#define INVERT_MENU false
+#define INVERT_MENU true
 #define INVERT_CALIB false
 //These only apply with gesture button override:
 #define INVERT_TRIGGER false
@@ -55,9 +58,11 @@
 
 #define NO_THUMB false //If for some reason you don't want to track the thumb
 
-#define USING_CALIB_PIN true //When PIN_CALIB is shorted (or it's button pushed) it will reset calibration if this is on.
+#define USING_CALIB_PIN true //Calibrate button: a tap re-zeros the turn count (hand open); it's also sent to the helper as "O" (pose calibration).
 
 #define USING_FORCE_FEEDBACK false //Force feedback haptics allow you to feel the solid objects you hold
+#define USING_HAPTIC_MOTOR false //vibration motor driven by SteamVR haptic events (PWM on PIN_HAPTIC_MOTOR)
+#define PIN_HAPTIC_MOTOR 21
 #define FLIP_FORCE_FEEDBACK true
 #define SERVO_SCALING false //dynamic scaling of servo motors
 
@@ -72,8 +77,8 @@
   #define PIN_JOY_X     33
   #define PIN_JOY_Y     25
   #define PIN_JOY_BTN   26
-  #define PIN_A_BTN     27 
-  #define PIN_B_BTN     14
+  #define PIN_A_BTN     22 
+  #define PIN_B_BTN     23
   #define PIN_TRIG_BTN  12 //unused if gesture set
   #define PIN_GRAB_BTN  13 //unused if gesture set
   #define PIN_PNCH_BTN  23 //unused if gesture set
@@ -101,6 +106,12 @@
                               13   /*S3 pin (if your mux is 3-bit like 74HC4051 then you can remove this line and the backslash before it.)*/
   
   #define MUX_INPUT 35  //the input or SIG pin of the multiplexer. This can't be a mux pin.
+
+  //Supply reference: a divider (two equal resistors) from the sensors' 5V to GND, midpoint into this mux input.
+  //The Hall sensors' output scales with their supply, so every reading is corrected by (normal / current) of
+  //this reference - cancels supply dips (e.g. the BLE radio's) on all channels at once. ZRef shows / toggles it.
+  #define USING_SUPPLY_REFERENCE true
+  #define PIN_SUPPLY_REFERENCE MUX(15)
 
   //Signal mixing for finger values. Options are: MIXING_NONE, MIXING_SINCOS
   //For double rotary hall effect sensors use MIXING_SINCOS. For potentiometers use MIXING_NONE.
