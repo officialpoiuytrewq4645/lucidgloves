@@ -1,3 +1,27 @@
+# OpenGloves Helper firmware (fork of DieKatzchen's katzmod)
+
+This branch (`helper-firmware`) is the **OpenGloves Helper firmware**: LucidGloves firmware v4 as modified by
+[DieKatzchen](https://github.com/DasKatzchen/lucidgloves) (proto5 / katzmod), extended for
+**[OpenGloves Helper](https://github.com/officialpoiuytrewq4645/opengloves-helper)**. The firmware is in
+`firmware/lucidgloves-firmware`.
+
+**Easiest way to use it:** in OpenGloves Helper click **Port my firmware...** and pick the firmware you flashed last -
+it copies your pins and settings into this firmware and checks them. Then upload with the Arduino IDE. Gloves on stock
+LucidVR firmware work with the helper too; this firmware only adds things.
+
+Added over katzmod:
+- a command channel (`Z<command>` -> `Z:<reply>`): Info, Raw, Circle, Curl, Splay, Zero, SaveCal, ClearCal, Stats,
+  Noise, Rate, TxPower, Ref, ... (`ZHelp` lists them)
+- raw sensor mode (sin/cos/splay + a fast turn count per finger) so the app does the finger maths
+- calibration from the app stored on the glove (works over Bluetooth without the app's maths)
+- fixed-rate sensor task, optional supply-voltage reference input, 5-sample median, haptic motor output
+- Bluetooth LE (NimBLE 2.x, Nordic UART) fixes; encode buffer overflow fix; calibration-load fix
+- builds with potentiometer gloves (`MIXING_NONE`) again
+
+Libraries: NimBLE-Arduino (BLE builds), ESP32Servo (force feedback), RunningMedian.
+
+---
+
 ![LucidGloves](https://cdn.discordapp.com/attachments/785135646082990120/873666310855360582/LucidGlovesBlackwbkgnd.png)
 
 # LucidGloves - Firmware and 3D Printer Files
