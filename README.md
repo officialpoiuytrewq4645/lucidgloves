@@ -20,6 +20,8 @@ Added over katzmod:
 
 Libraries: NimBLE-Arduino (BLE builds), ESP32Servo (force feedback), RunningMedian.
 
+ESP32 Arduino core: compiles on 3.0.5 and 4.0.0 (4.0.0 needs firmware 4.3.2 or newer).
+
 ---
 
 ![LucidGloves](https://cdn.discordapp.com/attachments/785135646082990120/873666310855360582/LucidGlovesBlackwbkgnd.png)
